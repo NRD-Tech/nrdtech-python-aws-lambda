@@ -2,6 +2,14 @@ resource "aws_ecr_repository" "ecr_repository" {
   name = "${var.APP_IDENT}_repository"
   image_tag_mutability = "MUTABLE"
   force_delete = true
+
+  # Images are encrypted at rest (AES-256) and scanned for known vulnerabilities on push.
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+  image_scanning_configuration {
+    scan_on_push = true
+  }
 }
 
 resource "aws_ecr_lifecycle_policy" "lifecycle_policy" {
@@ -52,7 +60,7 @@ resource "null_resource" "push_image" {
 
     echo "Log into AWS ECR Container Repository"
     aws ecr get-login-password \
-      --region ${data.aws_region.current.name} | \
+      --region ${data.aws_region.current.region} | \
       docker login \
         --username AWS \
         --password-stdin ${aws_ecr_repository.ecr_repository.repository_url}
