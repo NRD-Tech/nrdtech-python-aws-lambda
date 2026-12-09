@@ -525,3 +525,10 @@ aws ecr get-login-password \
 docker pull 1234567890.dkr.ecr.us-west-2.amazonaws.com/myapp_lambda_repository
 docker inspect 1234567890.dkr.ecr.us-west-2.amazonaws.com/myapp_lambda_repository
 ```
+
+## Encryption defaults
+
+- **API Gateway:** the API and its custom domain are Regional and use `SecurityPolicy_TLS13_1_2_PQ_2025_09`: TLS 1.3 and 1.2, plus hybrid post-quantum key exchange for clients that offer it. API Gateway offers this on Regional endpoints only, so the certificate is created in the API's own region. The endpoint access mode starts at `BASIC`; AWS recommends moving to `STRICT` once traffic is checked.
+- **Outbound calls:** the Dockerfile adds X25519MLKEM768 to the image's OpenSSL policy, which Amazon Linux leaves out by default. Classical X25519 remains the fallback.
+- **At rest:** the ECR repository and the SQS queues are encrypted with AES-256, set explicitly in Terraform. Images are scanned on push.
+- These API Gateway settings need the AWS Terraform provider 6.x.

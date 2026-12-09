@@ -4,7 +4,8 @@ terraform {
 
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.81.0"
+      # 6.x is the first line that knows API Gateway's post-quantum security policies.
+      version = "~> 6.0"
     }
   }
 }

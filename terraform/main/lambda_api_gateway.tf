@@ -4,6 +4,10 @@
 locals {
   api_gateway_enabled = var.trigger_type == "api_gateway"
   api_stage_name      = var.ENVIRONMENT
+
+  # API Gateway offers post-quantum key exchange on Regional endpoints only, so both the
+  # API and its custom domain are Regional.
+  api_security_policy = "SecurityPolicy_TLS13_1_2_PQ_2025_09"
 }
 
 resource "aws_api_gateway_rest_api" "api" {
@@ -14,6 +18,11 @@ resource "aws_api_gateway_rest_api" "api" {
   endpoint_configuration {
     types = ["REGIONAL"]
   }
+
+  # TLS 1.3 and 1.2 with hybrid post-quantum key exchange for clients that offer it.
+  # BASIC is the access mode AWS says to start with; move to STRICT once traffic is checked.
+  security_policy      = local.api_security_policy
+  endpoint_access_mode = "BASIC"
 }
 
 resource "aws_api_gateway_resource" "proxy" {
@@ -51,7 +60,7 @@ resource "aws_lambda_permission" "apigw" {
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.lambda_function.function_name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "arn:aws:execute-api:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:${aws_api_gateway_rest_api.api[0].id}/*/*/*"
+  source_arn    = "arn:aws:execute-api:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:${aws_api_gateway_rest_api.api[0].id}/*/*/*"
 }
 
 resource "aws_api_gateway_method" "proxy_options" {
@@ -155,10 +164,10 @@ data "aws_route53_zone" "api_domain" {
   name = "${var.API_ROOT_DOMAIN}."
 }
 
+# A Regional custom domain needs its certificate in the same region as the API.
 resource "aws_acm_certificate" "cert" {
   count = local.api_gateway_enabled && var.API_DOMAIN != "" ? 1 : 0
 
-  provider          = aws.useast1
   domain_name       = var.API_DOMAIN
   validation_method = "DNS"
 
@@ -174,7 +183,6 @@ resource "aws_route53_record" "cert_validation_records" {
     }
   } : {}
 
-  provider = aws.useast1
   zone_id  = data.aws_route53_zone.api_domain[0].zone_id
   name     = each.value.name
   type     = each.value.type
@@ -185,7 +193,6 @@ resource "aws_route53_record" "cert_validation_records" {
 resource "aws_acm_certificate_validation" "cert_validation" {
   count = local.api_gateway_enabled && var.API_DOMAIN != "" ? 1 : 0
 
-  provider                = aws.useast1
   certificate_arn         = aws_acm_certificate.cert[0].arn
   validation_record_fqdns = [for r in aws_route53_record.cert_validation_records : r.fqdn]
 }
@@ -193,8 +200,15 @@ resource "aws_acm_certificate_validation" "cert_validation" {
 resource "aws_api_gateway_domain_name" "custom_domain" {
   count = local.api_gateway_enabled && var.API_DOMAIN != "" ? 1 : 0
 
-  domain_name     = var.API_DOMAIN
-  certificate_arn = aws_acm_certificate_validation.cert_validation[0].certificate_arn
+  domain_name              = var.API_DOMAIN
+  regional_certificate_arn = aws_acm_certificate_validation.cert_validation[0].certificate_arn
+
+  endpoint_configuration {
+    types = ["REGIONAL"]
+  }
+
+  security_policy      = local.api_security_policy
+  endpoint_access_mode = "BASIC"
 }
 
 resource "aws_api_gateway_base_path_mapping" "mapping" {
@@ -214,8 +228,8 @@ resource "aws_route53_record" "api_gateway" {
   name    = var.API_DOMAIN
   type    = "A"
   alias {
-    name                   = aws_api_gateway_domain_name.custom_domain[0].cloudfront_domain_name
-    zone_id                = aws_api_gateway_domain_name.custom_domain[0].cloudfront_zone_id
+    name                   = aws_api_gateway_domain_name.custom_domain[0].regional_domain_name
+    zone_id                = aws_api_gateway_domain_name.custom_domain[0].regional_zone_id
     evaluate_target_health = false
   }
 }
