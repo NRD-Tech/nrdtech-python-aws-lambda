@@ -3,9 +3,13 @@ terraform {
   required_providers {
 
     aws = {
-      source  = "hashicorp/aws"
+      source = "hashicorp/aws"
       # 6.x is the first line that knows API Gateway's post-quantum security policies.
-      version = "~> 6.0"
+      version = "~> 6.75"
+    }
+    null = {
+      source  = "hashicorp/null"
+      version = "~> 3.3"
     }
   }
 }

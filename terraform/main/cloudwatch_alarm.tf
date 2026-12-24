@@ -1,3 +1,6 @@
+# Alarm text only, nothing sensitive. The free AWS-managed key (alias/aws/sns) must not be used
+# here: CloudWatch cannot publish through it, so alarms would silently stop arriving.
+#trivy:ignore:AWS-0095
 resource "aws_sns_topic" "sns_topic" {
   name = "${var.APP_IDENT}-alerts"
 }

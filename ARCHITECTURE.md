@@ -27,7 +27,7 @@ flowchart LR
 
 - **Lambda** runs your code; it's packaged as a **Docker image** stored in **ECR**.
 - **Terraform** creates: ECR repo, Lambda (image URI from ECR), IAM, and the chosen trigger (EventBridge / SQS / API Gateway) based on **trigger_type**.
-- **CI/CD**: GitHub Actions runs tests, then (on `main` or version tag) runs `deploy.sh`, which runs Terraform and builds/pushes the image.
+- **CI/CD**: GitHub Actions runs tests, then (when you run the workflow for an environment) runs `deploy.sh`, which runs Terraform and builds/pushes the image.
 
 ---
 
@@ -38,13 +38,14 @@ flowchart TB
   subgraph local["Local / GitHub"]
     CODE[Code change]
     PUSH_MAIN[Push to main]
-    TAG[Tag v* e.g. v1.0.0]
+    RELEASE[Publish a release]
+    RUN[Actions: Run workflow]
   end
 
   subgraph gh["GitHub Actions"]
     TEST[test job: pytest]
-    DEPLOY_STAGING[deploy-staging: deploy.sh]
-    DEPLOY_PROD[deploy-production: deploy.sh]
+    PLAN[plan: deploy.sh plan]
+    APPLY[plan, then apply the saved plan: deploy.sh apply]
   end
 
   subgraph deploy_script["deploy.sh"]
@@ -60,17 +61,19 @@ flowchart TB
   end
 
   CODE --> PUSH_MAIN
-  CODE --> TAG
-  PUSH_MAIN --> TEST --> DEPLOY_STAGING
-  TAG --> TEST --> DEPLOY_PROD
-  DEPLOY_STAGING --> SOURCE --> EXPORT --> TF_CREATE
-  DEPLOY_PROD --> SOURCE --> EXPORT --> TF_CREATE
+  CODE --> RELEASE
+  PUSH_MAIN --> TEST --> PLAN
+  RELEASE --> TEST
+  RUN --> TEST --> APPLY
+  PLAN --> SOURCE
+  APPLY --> SOURCE --> EXPORT --> TF_CREATE
   TF_CREATE --> MAIN --> DOCKER
 ```
 
-- **Push to `main`** → tests run → **staging** deploy (`ENVIRONMENT=staging ./deploy.sh`).
-- **Push tag `v*`** → tests run → **production** deploy (`ENVIRONMENT=prod ./deploy.sh`).
-- **Tag `destroy-staging-*`** or **`destroy-prod-*`** → same flow but runs `deploy.sh -d` (Terraform destroy).
+- **Push to `main`** → tests, then a **staging** plan.
+- **Publish a release** → tests, then a **production** plan.
+- **Actions → Run workflow** → tests, plan and apply for the environment you pick. With `GITHUB_APPROVAL_MODE=environment`, a push or release also applies once the GitHub Environment approves it.
+- **Tag `destroy-staging-*`** or **`destroy-prod-*`** → tests, but runs `deploy.sh -d` (Terraform destroy).
 
 ---
 
@@ -127,7 +130,7 @@ sequenceDiagram
 
 ### Prerequisites
 
-- **Python 3.14** and **Poetry**
+- **Python 3.15** and **Poetry**
 - **Docker** (for deploy and for optional local Lambda run)
 - **`.env`** in project root: `PYTHONPATH=app`
 
@@ -136,7 +139,7 @@ sequenceDiagram
 ```bash
 # Venv in project
 poetry config virtualenvs.in-project true
-poetry env use python3.14
+poetry env use python3.15
 poetry install
 
 # .env
@@ -204,8 +207,8 @@ Set **trigger_type** in config.global (or config.\<env\>): `trigger_type=api_gat
 
 | Goal              | Action |
 |-------------------|--------|
-| Deploy **staging** | Push to `main`: `git push origin main` |
-| Deploy **production** | Tag and push: `git tag v1.0.0` then `git push origin v1.0.0` |
+| Deploy **staging** | Actions → Run workflow → `staging`, `deploy` |
+| Deploy **production** | Actions → Run workflow from `main` or a `v*` tag → `prod`, `deploy` |
 | Destroy staging   | Tag: `destroy-staging-<something>`, push tag |
 | Destroy prod      | Tag: `destroy-prod-<something>`, push tag |
 
@@ -244,7 +247,7 @@ flowchart TB
   end
 
   subgraph ci["CI (GitHub Actions)"]
-    PUSH[Push main / Tag v*]
+    PUSH[Actions: Run workflow]
     PT[poetry run pytest]
     DEPLOY[ENVIRONMENT=... ./deploy.sh]
   end
@@ -273,4 +276,4 @@ flowchart TB
   APIGW --> L
 ```
 
-You run it **locally** by: set `PYTHONPATH=app`, enable one handler as `app/lambda_handler.py`, run `poetry run pytest`; optionally run the same image in Docker and hit the Lambda runtime API. You **deploy** by: configuring `config.global` (including **trigger_type**) and env configs, enabling the GitHub workflow, then pushing to `main` (staging) or pushing a `v*` tag (production).
+You run it **locally** by: set `PYTHONPATH=app`, enable one handler as `app/lambda_handler.py`, run `poetry run pytest`; optionally run the same image in Docker and hit the Lambda runtime API. You **deploy** by: configuring `config.global` (including **trigger_type**) and env configs, enabling the GitHub workflow, then using Actions → Run workflow.

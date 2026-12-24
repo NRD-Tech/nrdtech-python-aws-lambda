@@ -1,19 +1,31 @@
 import json
+from typing import Any
+
+from app.logging_setup import configure_logging, get_logger
+
+configure_logging()
+log = get_logger(__name__)
 
 
-def lambda_handler(event, context):
-    print("SQS Triggered Hello World")
+def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
+    """Process a batch and report failures one by one.
 
-    # SQS Trigger Handling
-    _handle_event_from_sqs_trigger(event)
-
-    return {"statusCode": 200, "body": "Done"}
-
-
-def _handle_event_from_sqs_trigger(event):
+    This goes with ReportBatchItemFailures in lambda_sqs_trigger.tf: SQS retries only the messages
+    listed here, and moves them to the dead-letter queue after maxReceiveCount attempts.
+    """
+    failures = []
     for record in event["Records"]:
-        # Often messages are json and can be handled like this
-        body = json.loads(record["body"])
-        print(body)
-        # ... do something something with this message
+        try:
+            _process_message(record)
+        except Exception:
+            log.exception("message_failed", message_id=record["messageId"])
+            failures.append({"itemIdentifier": record["messageId"]})
+    return {"batchItemFailures": failures}
 
+
+def _process_message(record: dict[str, Any]) -> None:
+    # Often messages are json and can be handled like this
+    body = json.loads(record["body"])
+    # Message bodies can hold customer data, so log the ID and not the body.
+    log.info("message_received", message_id=record["messageId"], fields=len(body))
+    # ... do something with this message

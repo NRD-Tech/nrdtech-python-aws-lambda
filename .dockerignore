@@ -1,5 +1,20 @@
 **/__pycache__
 *.pyc
-**/.terraform/*
-**/.git/*
-**/node_modules/*
+**/node_modules
+
+# Not needed in the image
+.git
+.github
+.vscode
+.venv
+terraform
+tests
+
+# Local secrets and credentials: never send these to the build
+.env
+.env.*
+**/web-identity-token
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+**/tfplan*

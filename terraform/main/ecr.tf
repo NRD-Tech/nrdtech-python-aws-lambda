@@ -1,3 +1,6 @@
+# Deploys use the content-hash tag. Tags stay mutable because rolling back to earlier code
+# rebuilds and pushes that same hash again, which an immutable repository would reject.
+#trivy:ignore:AWS-0031
 resource "aws_ecr_repository" "ecr_repository" {
   name = "${var.APP_IDENT}_repository"
   image_tag_mutability = "MUTABLE"
@@ -68,11 +71,14 @@ resource "null_resource" "push_image" {
     # ARM64 (GitHub Only): docker buildx build --platform linux/arm64 \
     # x86_64 (BitBucket): docker build \
     # x86_64 (GitHub): docker buildx build --platform linux/amd64 \
+    # CODEARTIFACT_TOKEN (optional) comes from the shell environment as a BuildKit secret.
+    # Do not turn it into a build arg or a Terraform variable: build args are readable in the
+    # image history, and variables are stored in the saved plan that CI uploads.
     echo "Build the Docker Image"
     ${local.docker_command} \
       --no-cache \
       --push \
-      --build-arg CODEARTIFACT_TOKEN="${var.CODEARTIFACT_TOKEN}" \
+      --secret id=codeartifact_token,env=CODEARTIFACT_TOKEN \
       -t ${aws_ecr_repository.ecr_repository.repository_url}:${self.triggers.code_hash} \
       -t ${aws_ecr_repository.ecr_repository.repository_url}:latest \
       .

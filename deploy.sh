@@ -61,7 +61,7 @@ echo "ACTION: ${ACTION}"
 
 # CI (Bitbucket OIDC): write web-identity token when present
 if [[ -n "${BITBUCKET_STEP_OIDC_TOKEN:-}" ]]; then
-  echo "$BITBUCKET_STEP_OIDC_TOKEN" > "$(pwd)/web-identity-token"
+  (umask 077 && echo "$BITBUCKET_STEP_OIDC_TOKEN" > "$(pwd)/web-identity-token")
 fi
 
 # shellcheck source=/dev/null
@@ -84,22 +84,14 @@ export PROJECT_NAME="${PROJECT_NAME:-$APP_IDENT_WITHOUT_ENV}"
 #########################################################
 # Export all environment variables to Terraform
 #########################################################
-echo "Exporting all environment variables to Terraform..."
+echo "Exporting environment variables to Terraform..."
 
-# Use process substitution to avoid subshell
-while IFS= read -r line; do
-  [[ "$line" == *=* ]] || continue
-  var_name="${line%%=*}"
-  var_value="${line#*=}"
-  # Skip variables that already have TF_VAR_ prefix
+# Never print the values: they include AWS credentials and tokens, and this runs in CI logs.
+for var_name in $(compgen -e); do
   if [[ "$var_name" != TF_VAR_* ]]; then
-    export "TF_VAR_${var_name}"="${var_value}"
-    escaped_value="${var_value//\'/\'\\\'\'}"
-    echo "Exported TF_VAR_${var_name}='${escaped_value}'"  # Debug log
-  else
-    echo "Skipped ${var_name} (already has TF_VAR_ prefix)"  # Debug log
+    export "TF_VAR_${var_name}=${!var_name}"
   fi
-done < <(printenv)
+done
 
 ####################################################################################################
 # Run Terraform

@@ -1,38 +1,46 @@
-from mangum import Mangum
-import uvicorn
 from fastapi import APIRouter, FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from mangum import Mangum
+
+from app.logging_setup import configure_logging, get_logger
+
+configure_logging()
+log = get_logger(__name__)
 
 app = FastAPI()
 
-# Enable CORS for all domains
+# Any site may call this API, but without the visitor's cookies. If you need cookies or other
+# browser credentials, list your own origins here first: "*" together with allow_credentials
+# would let every website act as your signed-in users.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows all origins
-    allow_credentials=True,
-    allow_methods=["*"],  # Allows all methods
-    allow_headers=["*"],  # Allows all headers
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
-# Enable gzip compression middleware
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
-# Mangum handler with lifespan="off"
 lambda_handler = Mangum(app, lifespan="off")
 
 # NOTE: This would typically be in another file like api/healthcheck_api.py
 #       but is included here to simplify the template - move it to an appropriate place
 #       for your production code
-heathcheck_api_router = APIRouter()
-@heathcheck_api_router.get("/healthcheck", status_code=status.HTTP_200_OK)
-def healthcheck():
-    print("healthcheck")
+healthcheck_api_router = APIRouter()
+
+
+@healthcheck_api_router.get("/healthcheck", status_code=status.HTTP_200_OK)
+def healthcheck() -> dict[str, str]:
+    log.info("healthcheck")
     return {"healthcheck": "Everything is OK!"}
 
-app.include_router(heathcheck_api_router)
+
+app.include_router(healthcheck_api_router)
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8080)
+    import uvicorn
 
+    uvicorn.run(app, host="127.0.0.1", port=8080)

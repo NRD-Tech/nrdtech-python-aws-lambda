@@ -29,6 +29,9 @@ TERRAFORM_MAIN = os.path.join(SCRIPT_DIR, "terraform", "main")
 APP_DIR = os.path.join(SCRIPT_DIR, "app")
 
 
+APP_TESTS_DIR = os.path.join(SCRIPT_DIR, "tests", "unit", "app")
+
+
 APPROVAL_MODES = ("dispatch", "environment")
 
 
@@ -41,7 +44,7 @@ APP_TYPES = ("api", "sqs_triggered", "scheduled")
 TRIGGER_TYPE_MAP = {
     "api": "api_gateway",
     "sqs_triggered": "sqs",
-    "scheduled": "scheduled",
+    "scheduled": "eventbridge",
 }
 
 

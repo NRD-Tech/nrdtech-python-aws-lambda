@@ -49,7 +49,7 @@ resource "aws_iam_role_policy" "eventbridge_schedule_policy" {
       {
         Action   = ["lambda:InvokeFunction"]
         Effect   = "Allow"
-        Resource = "*"
+        Resource = aws_lambda_function.lambda_function.arn
       }
     ]
   })

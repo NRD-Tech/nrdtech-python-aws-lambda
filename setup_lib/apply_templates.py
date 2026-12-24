@@ -151,3 +151,9 @@ def configure_handler(app_type):
         return
     shutil.copy2(src, dst)
     print(f"Created app/lambda_handler.py from {src_name}")
+
+    test_name = src_name.replace("lambda_handler_", "lambda_handler_test_", 1)
+    test_src = os.path.join(constants.APP_TESTS_DIR, test_name)
+    if os.path.isfile(test_src):
+        shutil.copy2(test_src, os.path.join(constants.APP_TESTS_DIR, "lambda_handler_test.py"))
+        print(f"Created tests/unit/app/lambda_handler_test.py from {test_name}")

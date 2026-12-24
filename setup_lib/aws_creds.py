@@ -1,5 +1,6 @@
 """AWS credential prompts and region detection."""
 
+import getpass
 import os
 import subprocess
 import sys
@@ -26,7 +27,7 @@ def prompt_for_aws_credentials():
     choice = input("Use (1) AWS profile or (2) access key/secret? [1]: ").strip() or "1"
     if choice == "2":
         key = input("AWS_ACCESS_KEY_ID: ").strip()
-        secret = input("AWS_SECRET_ACCESS_KEY: ").strip()
+        secret = getpass.getpass("AWS_SECRET_ACCESS_KEY (hidden): ").strip()
         if key:
             os.environ["AWS_ACCESS_KEY_ID"] = key
         if secret:

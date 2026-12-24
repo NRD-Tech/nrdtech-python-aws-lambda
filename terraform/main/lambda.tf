@@ -11,7 +11,14 @@
 #   }
 # }
 
+# Created here so logs expire. Lambda would otherwise create it with no expiry.
+resource "aws_cloudwatch_log_group" "lambda_log_group" {
+  name              = "/aws/lambda/${var.APP_IDENT}"
+  retention_in_days = var.LOG_RETENTION_DAYS
+}
+
 resource "aws_lambda_function" "lambda_function" {
+  depends_on = [null_resource.push_image, aws_cloudwatch_log_group.lambda_log_group]
   function_name = var.APP_IDENT
   role          = aws_iam_role.lambda_exec.arn
   package_type  = "Image"
@@ -59,28 +66,31 @@ resource "aws_iam_role_policy_attachment" "lambda_exec_policy" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
+# Permissions for the function itself. Add only what the code uses, on named resources.
 resource "aws_iam_policy" "lambda_policy" {
-  name        = "${var.APP_IDENT}_Policy"
-  policy      = <<EOF
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Action": [
-        "ec2:CreateNetworkInterface",
-        "ec2:DescribeNetworkInterfaces",
-        "ec2:DeleteNetworkInterface",
-        "cloudwatch:PutMetricData"
-      ],
-      "Effect": "Allow",
-      "Resource": "*"
-    }
-  ]
-}
-EOF
+  name = "${var.APP_IDENT}_Policy"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        # PutMetricData does not support resource-level permissions.
+        Effect   = "Allow"
+        Action   = ["cloudwatch:PutMetricData"]
+        Resource = "*"
+      }
+    ]
+  })
 }
 
 resource "aws_iam_role_policy_attachment" "cloudwatch_put_metric_policy_attachment" {
   role       = aws_iam_role.lambda_exec.name
   policy_arn = aws_iam_policy.lambda_policy.arn
 }
+
+# For Lambda deployed in a VPC: uncomment together with vpc_config above, so Lambda can manage
+# the function's network interfaces. Not needed (and not granted) otherwise.
+# resource "aws_iam_role_policy_attachment" "lambda_vpc_access" {
+#   role       = aws_iam_role.lambda_exec.name
+#   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+# }

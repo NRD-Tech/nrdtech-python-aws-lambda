@@ -1,12 +1,13 @@
 # NOTE: Do not call this directly - it is called from ./deploy.sh
 
+set -euo pipefail
+
 #########################################################
 # Generate the backend.tf file for main
 #########################################################
 
 cd terraform/main
 rm -fR .terraform
-rm -fR .terraform.lock.hcl
 cat > backend.tf << EOF
 terraform {
   backend "s3" {

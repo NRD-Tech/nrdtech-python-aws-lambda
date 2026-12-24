@@ -1,17 +1,18 @@
-import json
+from typing import Any
+
+from app.logging_setup import configure_logging, get_logger
+
+configure_logging()
+log = get_logger(__name__)
 
 
-def lambda_handler(event, context):
-    print("Event Bridge Hello World")
-
-    # EventBridge Handling
+def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
+    log.info("scheduled_event_received")
     _handle_event_from_eventbridge(event)
-
     return {"statusCode": 200, "body": "Done"}
 
 
-def _handle_event_from_eventbridge(event):
+def _handle_event_from_eventbridge(event: dict[str, Any]) -> None:
     # The event object contains the payload message from eventbridge
     # ... do something with it here
     pass
-

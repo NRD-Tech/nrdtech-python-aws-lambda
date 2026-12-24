@@ -8,32 +8,32 @@ readme = "README.md"
 package-mode = false
 
 [tool.poetry.dependencies]
-python = "^3.14"
-boto3 = "^1.43.45"
-fastapi = "^0.139.0"
-uvicorn = "^0.51.0"
-mangum = "^0.21.0"
-python-dotenv = "^1.2.2"
-pydantic = "^2.13.4"
-structlog = "^25.4.0"
-python-json-logger = "^3.3.0"
+python = "^3.15"
+boto3 = "^1.45.8"
+fastapi = "^0.168.4"
+uvicorn = "^0.58.0"
+mangum = "^0.22.0"
+python-dotenv = "^1.2.4"
+pydantic = "^2.14.4"
+structlog = "^26.1.0"
+python-json-logger = "^4.2.0"
 
 [tool.poetry.group.dev.dependencies]
-ruff = "^0.12.0"
-mypy = "^1.16.0"
-pytest = "^9.1.1"
+ruff = "^0.17.8"
+mypy = "^2.5.0"
+pytest = "^9.2.0"
 pytest-cov = "^7.1.0"
-httpx = "^0.28.1"
+httpx = "^0.29.0"
 
 [tool.ruff]
 line-length = 120
-target-version = "py314"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.15"
 strict = true
 ignore_missing_imports = true
 

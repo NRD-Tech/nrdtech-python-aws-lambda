@@ -3,8 +3,10 @@ This is a project template for a python application that will be triggered eithe
 
 # Quick Start
 
+`python3 setup.py` asks a few questions and does the steps below for you. They are here if you prefer to do it by hand.
+
 ## Prerequisites
-- Python 3.14 and Poetry installed
+- Python 3.15 and Poetry installed
 - AWS account with OIDC role and Terraform state bucket configured (see [OIDC Pre-Requisite](#oidc-pre-requisite))
 - Docker installed and running
 - Git repository set up
@@ -38,7 +40,7 @@ echo "PYTHONPATH=app" > .env
    mv app/lambda_handler_eventbridge.py.disabled app/lambda_handler.py
    
    # Enable the corresponding test
-   mv tests/unit/app/lambda_handler_test_eventbridge.py.disabled tests/unit/app/lambda_handler_test_eventbridge.py
+   mv tests/unit/app/lambda_handler_test_eventbridge.py.disabled tests/unit/app/lambda_handler_test.py
    ```
 
 5. **Verify tests pass:**
@@ -53,13 +55,8 @@ echo "PYTHONPATH=app" > .env
    git add .
    git commit -a -m 'init'
 
-   # Push to main branch to deploy to staging
    git push origin main
-   # GitHub Actions will automatically deploy to staging
-   
-   # To deploy to production, create a version tag:
-   # git tag v0.1.0
-   # git push origin v0.1.0
+   # This tests and plans. To deploy: Actions → Run workflow.
    ```
 
 ## API Gateway App
@@ -88,7 +85,7 @@ echo "PYTHONPATH=app" > .env
    mv app/lambda_handler_api_gateway.py.disabled app/lambda_handler.py
    
    # Enable the corresponding test
-   mv tests/unit/app/lambda_handler_test_api_gateway.py.disabled tests/unit/app/lambda_handler_test_api_gateway.py
+   mv tests/unit/app/lambda_handler_test_api_gateway.py.disabled tests/unit/app/lambda_handler_test.py
    
    # Install FastAPI dependencies (if not already installed)
    poetry add fastapi mangum uvicorn
@@ -102,13 +99,8 @@ echo "PYTHONPATH=app" > .env
 
 6. **Deploy:**
    ```bash
-   # Push to main branch to deploy to staging
    git push origin main
-   # GitHub Actions will automatically deploy to staging
-   
-   # To deploy to production, create a version tag:
-   # git tag v1.0.0
-   # git push origin v1.0.0
+   # This tests and plans. To deploy: Actions → Run workflow.
    ```
 
 ## SQS Triggered App
@@ -133,7 +125,7 @@ echo "PYTHONPATH=app" > .env
    mv app/lambda_handler_sqs.py.disabled app/lambda_handler.py
    
    # Enable the corresponding test
-   mv tests/unit/app/lambda_handler_test_sqs.py.disabled tests/unit/app/lambda_handler_test_sqs.py
+   mv tests/unit/app/lambda_handler_test_sqs.py.disabled tests/unit/app/lambda_handler_test.py
    ```
 
 5. **Verify tests pass:**
@@ -144,19 +136,14 @@ echo "PYTHONPATH=app" > .env
 
 6. **Deploy:**
    ```bash
-   # Push to main branch to deploy to staging
    git push origin main
-   # GitHub Actions will automatically deploy to staging
-   
-   # To deploy to production, create a version tag:
-   # git tag v1.0.0
-   # git push origin v1.0.0
+   # This tests and plans. To deploy: Actions → Run workflow.
    ```
 
 ---
 
 # Technology Stack
-* Python 3.14
+* Python 3.15
 * Docker
 * Terraform (single main stack; state in S3)
 * Tags + AWS Resource Groups for cost/resource grouping
@@ -184,21 +171,21 @@ git commit -m 'init'
 * If you want to change the license to be proprietary follow these instructions: [Go to Proprietary Licensing Section](#how-to-use-this-template-for-a-proprietary-project)
 
 ## Dev Environment Pre-Requisites
-1. Make sure Python 3.14 and Poetry are installed on your computer
+1. Make sure Python 3.15 and Poetry are installed on your computer
 ```
 # Mac Terminal
 # Install brew if you haven't already
 # /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-brew install python@3.14 poetry
+brew install python@3.15 poetry
 ```
 ```
 # Windows PowerShell (run as an Administrator)
 # Install choco if you haven't already
 # https://chocolatey.org/install
 
-# Install Python 3.14
-choco install python --version=3.14 -y
+# Install Python 3.15
+choco install python --version=3.15 -y
 
 # Install Poetry globally
 $env:POETRY_HOME = "C:\Program Files\Poetry"
@@ -218,8 +205,8 @@ poetry config virtualenvs.in-project true
 1. Open the folder containing the project
 2. Run the following in the terminal to set up the virtual environment
 ```
-# Assure the use of python3.14
-poetry env use python3.14
+# Assure the use of python3.15
+poetry env use python3.15
 
 # Set up the virtual environment and installs dependencies
 poetry install
@@ -241,7 +228,7 @@ poetry env info
   * Configure:
     * Environment: Generate new
     * Type: Poetry
-    * Base python: <path to your python 3.14>
+    * Base python: <path to your python 3.15>
     * Path to poetry: <path to poetry>
   * Click OK
   * Note: Sometimes I need to restart PyCharm after this for it to recognize the new interpereter correctly
@@ -283,13 +270,13 @@ To enable a handler:
 2. **Enable the corresponding test file** by removing the `.disabled` extension:
    ```bash
    # For EventBridge
-   mv tests/unit/app/lambda_handler_test_eventbridge.py.disabled tests/unit/app/lambda_handler_test_eventbridge.py
+   mv tests/unit/app/lambda_handler_test_eventbridge.py.disabled tests/unit/app/lambda_handler_test.py
    
    # For SQS
-   mv tests/unit/app/lambda_handler_test_sqs.py.disabled tests/unit/app/lambda_handler_test_sqs.py
+   mv tests/unit/app/lambda_handler_test_sqs.py.disabled tests/unit/app/lambda_handler_test.py
    
    # For API Gateway
-   mv tests/unit/app/lambda_handler_test_api_gateway.py.disabled tests/unit/app/lambda_handler_test_api_gateway.py
+   mv tests/unit/app/lambda_handler_test_api_gateway.py.disabled tests/unit/app/lambda_handler_test.py
    ```
 
 **Note**: Only enable one handler and its corresponding test at a time. The enabled handler should be named `lambda_handler.py` as this is what the Lambda runtime expects. Test files are disabled by default to prevent failures when running `poetry run pytest` without an active handler.
@@ -330,127 +317,66 @@ poetry run pytest
   * Event Bridge Scheduling (trigger_type=eventbridge):
     * Set schedule in terraform/main/lambda_eventbridge_schedule.tf if needed (cron/rate).
     * Enable the handler: `mv app/lambda_handler_eventbridge.py.disabled app/lambda_handler.py`
-    * Enable the test: `mv tests/unit/app/lambda_handler_test_eventbridge.py.disabled tests/unit/app/lambda_handler_test_eventbridge.py`
+    * Enable the test: `mv tests/unit/app/lambda_handler_test_eventbridge.py.disabled tests/unit/app/lambda_handler_test.py`
   * SQS Triggered (trigger_type=sqs):
     * Enable the handler: `mv app/lambda_handler_sqs.py.disabled app/lambda_handler.py`
-    * Enable the test: `mv tests/unit/app/lambda_handler_test_sqs.py.disabled tests/unit/app/lambda_handler_test_sqs.py`
+    * Enable the test: `mv tests/unit/app/lambda_handler_test_sqs.py.disabled tests/unit/app/lambda_handler_test.py`
   * API Gateway (trigger_type=api_gateway):
     * Set API_DOMAIN and API_ROOT_DOMAIN in config.staging / config.prod.
     * Enable the handler: `mv app/lambda_handler_api_gateway.py.disabled app/lambda_handler.py`
-    * Enable the test: `mv tests/unit/app/lambda_handler_test_api_gateway.py.disabled tests/unit/app/lambda_handler_test_api_gateway.py`
+    * Enable the test: `mv tests/unit/app/lambda_handler_test_api_gateway.py.disabled tests/unit/app/lambda_handler_test.py`
 * Commit your changes to git
 ```
 git add .
 git commit -a -m 'updated config'
 ```
 
-## (If using Bitbucket) Enable Bitbucket Pipeline (NOTE: GitHub does not require any setup like this for the Actions to work)
-* Push your git project up into a new Bitbucket project
-* Navigate to your project on Bitbucket
-  * Click Repository Settings
-  * Click Pipelines->Settings
-    * Click Enable Pipelines
+## GitHub Actions (GitHub Flow)
 
-## (If using GitHub) Enable and Configure GitHub Actions
+`setup.py --enable-github-workflow` turns the workflow on (or rename `.github/workflows/github_flow.yml.disabled` to `github_flow.yml`). It reads the role and region from `config.global`.
 
-### Choosing a Workflow
+| Event | What runs |
+|-------|-----------|
+| Pull request to `main` | Tests, Terraform scan, and a staging plan posted as a PR comment |
+| Push to `main` | Tests, Terraform scan, and a staging plan |
+| Publish a GitHub release (`./create-release.sh`) | Tests and a production plan |
+| Actions → Run workflow | Deploys or destroys the environment you pick |
+| Push a tag `destroy-staging-*` / `destroy-prod-*` | Destroys that environment |
+| Every Monday | Drift check on staging and production |
 
-This template includes two GitHub Actions workflows:
+`GITHUB_APPROVAL_MODE` in `config.global` decides how plans get applied:
 
-**GitHub Flow (Recommended)** - `.github/workflows/github_flow.yml.disabled`
-- **Deployment Model**: Main branch → Staging, Git tags (v*) → Production
-- **Workflow**: 
-  - Pushes to `main` branch automatically deploy to staging
-  - Creating a git tag starting with `v` (e.g., `v1.0.0`) automatically deploys to production
-  - Includes automated testing on pull requests
-- **Best For**: Modern CI/CD practices, teams using semantic versioning, automated deployments
-- **Configuration**: Automatically reads `AWS_ROLE_ARN` and `AWS_DEFAULT_REGION` from `config.global`
+- `dispatch` (default): a push or release only plans. To apply, use **Actions → Run workflow**. Production only runs from `main` or a `v*` tag.
+- `environment`: a push or release also applies, after approval on the `staging` / `production` GitHub Environment. **Add required reviewers to both environments first.** Without them GitHub does not pause, and the apply runs straight away.
 
-**Legacy Branch-Based** - `.github/workflows/nrdtech_legacy.yml.disabled`
-- **Deployment Model**: Separate branches (`staging`, `production`) with manual workflow dispatch
-- **Workflow**:
-  - Pushes to `staging` branch deploy to staging
-  - Pushes to `production` branch deploy to production
-  - Supports manual workflow dispatch with deploy/un-deploy options
-- **Best For**: Teams requiring manual control, separate long-lived branches, or existing branch-based workflows
-- **Configuration**: Requires hardcoding AWS role ARN and region in the workflow file
+Destroy tags also go through those environments, so without required reviewers anyone who can push a tag can destroy production.
 
-### Enable Your Chosen Workflow
+## Deploy from your machine
 
-**For GitHub Flow (Recommended):**
-```bash
-mv .github/workflows/github_flow.yml.disabled .github/workflows/github_flow.yml
-```
-
-**For Legacy Branch-Based:**
-```bash
-mv .github/workflows/nrdtech_legacy.yml.disabled .github/workflows/nrdtech_legacy.yml
-# Edit the workflow file to set your AWS_ROLE_ARN and AWS_DEFAULT_REGION
-```
-
-**Note**: Only enable one workflow at a time. The workflow automatically reads `AWS_ROLE_ARN` and `AWS_DEFAULT_REGION` from `config.global` (GitHub Flow only).
-
-## Deploy to Staging
-
-**For GitHub Flow workflow:**
-```bash
-# Push to main branch - automatically deploys to staging
-git push origin main
-```
-
-**For Legacy Branch-Based workflow:**
-```bash
-git checkout -b staging
-git push --set-upstream origin staging
-```
-
-## Deploy to Production
-
-**For GitHub Flow workflow:**
-```bash
-# Create and push a version tag - automatically deploys to production
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-**For Legacy Branch-Based workflow:**
-```bash
-git checkout -b production
-git push --set-upstream origin production
-```
-
-## Un-Deploying in Bitbucket
-1. Navigate to the Bitbucket project website
-2. Click Pipelines in the left nav menu
-3. Click Run pipeline button
-4. Choose the branch you want to un-deploy
-5. Choose the appropriate un-deploy Pipeline
-   * un-deploy-staging
-   * un-deploy-production
-6. Click Run
+* Staging: `ENVIRONMENT=staging ./deploy.sh`
+* Production: `ENVIRONMENT=prod ./deploy.sh`
+* Destroy: add `-d`, e.g. `ENVIRONMENT=staging ./deploy.sh -d`
 
 # Poetry Cheat Sheet
 | **Action**                   | **Command**                                                                                  |
 |-------------------------------|----------------------------------------------------------------------------------------------|
-| **Install Poetry**            | `curl -sSL https://install.python-poetry.org | python3 -`                                   |
-|                               | `export PATH="$HOME/.local/bin:$PATH"`                                                      |
+| **Install Poetry**            | `pipx install poetry==2.5.3`                                                                |
 |                               | `poetry --version`                                                                          |
 | **Initialize Project**        | New Project: `poetry new my_project`                                                        |
 |                               | Existing Project: `poetry init`                                                             |
 | **Add Dependencies**          | Regular: `poetry add requests`                                                              |
-|                               | Dev-only: `poetry add --dev pytest`                                                         |
+|                               | Dev-only: `poetry add --group dev pytest`                                                   |
 |                               | Specific Version: `poetry add flask@2.3.2`                                                 |
 |                               | From Git: `poetry add git+https://github.com/user/repo.git`                                  |
 |                               | With Extras: `poetry add pandas[all]`                                                      |
 | **Install Dependencies**      | `poetry install`                                                                            |
-| **Virtual Environment**       | Activate: `poetry shell`                                                                    |
+| **Virtual Environment**       | Activate: `eval $(poetry env activate)`                                                     |
 |                               | Run w/o Activate: `poetry run python script.py`                                             |
-|                               | Deactivate: `exit`                                                                          |
+|                               | Deactivate: `deactivate`                                                                    |
 | **Update Dependencies**       | Update All: `poetry update`                                                                 |
 |                               | Update Specific: `poetry update requests`                                                  |
 | **Remove Dependencies**       | `poetry remove requests`                                                                    |
 | **Lock File**                 | Regenerate: `poetry lock`                                                                   |
-| **Export Dependencies**       | `poetry export -f requirements.txt --output requirements.txt`                               |
 | **Check for Updates**         | `poetry show --outdated`                                                                    |
 | **Build & Publish**           | Build: `poetry build`                                                                       |
 |                               | Publish: `poetry publish --username <username> --password <password>`                       |
@@ -493,6 +419,10 @@ export CODEARTIFACT_TOKEN=$(aws --region $AWS_DEFAULT_REGION codeartifact get-au
 poetry config http-basic.$CODEARTIFACT_DOMAIN aws $CODEARTIFACT_TOKEN
 ```
 
+### Private packages in the image build
+
+In `config.global`, export `CODEARTIFACT_TOKEN` (the `get-authorization-token` command above prints it). In the `Dockerfile`, swap the `poetry install` step for the commented version below it. The token reaches the build as a BuildKit secret and is not stored in the image.
+
 ## How To run docker image locally
 ```
 aws ecr get-login-password \
@@ -501,7 +431,7 @@ aws ecr get-login-password \
         --username AWS \
         --password-stdin 1234567890.dkr.ecr.us-west-2.amazonaws.com/myapp_lambda_repository
 
-docker run --rm -p 9000:8080 -it 482370276428.dkr.ecr.us-west-2.amazonaws.com/myapp_lambda_repository:latest 
+docker run --rm -p 9000:8080 -it 1234567890.dkr.ecr.us-west-2.amazonaws.com/myapp_lambda_repository:latest 
 
 curl -XPOST "http://localhost:9000/2015-03-31/functions/function/invocations" -d '{}'
 
@@ -525,6 +455,19 @@ aws ecr get-login-password \
 docker pull 1234567890.dkr.ecr.us-west-2.amazonaws.com/myapp_lambda_repository
 docker inspect 1234567890.dkr.ecr.us-west-2.amazonaws.com/myapp_lambda_repository
 ```
+
+## Security defaults
+
+- **Public API:** the `api_gateway` trigger is open to the internet and has no authentication. Add an authorizer in `terraform/main/lambda_api_gateway.tf` or check callers in the app.
+- **AWS access:** the function can write its own logs and publish CloudWatch metrics. Add any other permission it needs in `terraform/main/lambda.tf`.
+- **SQS:** a failed message is retried on its own, without repeating the rest of the batch, then moves to the dead-letter queue, which keeps it for 14 days.
+- **Images:** base images are pinned to a version, and the Docker build token for private packages is passed as a BuildKit secret, so it never lands in an image layer or a Terraform plan.
+- **Logs:** CloudWatch logs are kept for `LOG_RETENTION_DAYS` (default 90).
+- **Providers:** `terraform/main/.terraform.lock.hcl` is committed so every machine uses the same provider builds. After changing a version constraint, refresh it with:
+
+  ```bash
+  cd terraform/main && terraform init -backend=false -upgrade && terraform providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_amd64 -platform=darwin_arm64 -platform=windows_amd64
+  ```
 
 ## Encryption defaults
 
