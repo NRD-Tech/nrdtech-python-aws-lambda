@@ -71,13 +71,10 @@ variable "API_ROOT_DOMAIN" {
   default = ""
 }
 
-##################################################
-# Code Artifact
-##################################################
-variable "CODEARTIFACT_TOKEN" {
-  description = "CodeArtifact token for authentication"
-  type        = string
-  default = ""
+variable "LOG_RETENTION_DAYS" {
+  description = "Days to keep CloudWatch logs. Must be a value CloudWatch accepts (30, 60, 90, 180, 365, ...)."
+  type        = number
+  default     = 90
 }
 
 variable "ALERT_EMAIL" {

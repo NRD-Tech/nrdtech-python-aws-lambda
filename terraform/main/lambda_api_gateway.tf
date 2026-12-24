@@ -123,7 +123,19 @@ resource "aws_api_gateway_deployment" "deployment" {
   ]
 
   rest_api_id = aws_api_gateway_rest_api.api[0].id
-  variables   = { deployment = "1" }
+
+  # API Gateway serves a snapshot. Without this, later changes to the methods or
+  # integrations above would apply cleanly but never go live.
+  triggers = {
+    redeployment = sha1(jsonencode([
+      aws_api_gateway_resource.proxy[0],
+      aws_api_gateway_method.proxy_any[0],
+      aws_api_gateway_integration.proxy_integration[0],
+      aws_api_gateway_method.proxy_options[0],
+      aws_api_gateway_integration.proxy_options[0],
+      aws_api_gateway_integration_response.proxy_options_200[0],
+    ]))
+  }
 
   lifecycle {
     create_before_destroy = true
@@ -134,7 +146,7 @@ resource "aws_cloudwatch_log_group" "api_gateway_log_group" {
   count = local.api_gateway_enabled ? 1 : 0
 
   name              = "/aws/apigateway/${var.APP_IDENT}_api"
-  retention_in_days  = 3
+  retention_in_days = var.LOG_RETENTION_DAYS
 }
 
 resource "aws_api_gateway_stage" "api_stage" {

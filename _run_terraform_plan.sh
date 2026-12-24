@@ -5,7 +5,6 @@ set -euo pipefail
 
 cd terraform/main
 rm -fR .terraform
-rm -fR .terraform.lock.hcl
 rm -f tfplan tfplan.txt
 
 cat > backend.tf << EOF

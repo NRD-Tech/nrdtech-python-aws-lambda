@@ -1,10 +1,46 @@
 version: 2
 updates:
-  - package-ecosystem: "docker"
-    directory: "/"
-    schedule:
-      interval: "weekly"
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
       interval: "weekly"
+    # Wait a few days before adopting a release, so a hijacked one is usually caught first.
+    # Security updates ignore the cooldown.
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Wait a few days before adopting a release, so a hijacked one is usually caught first.
+    # Security updates ignore the cooldown.
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "terraform"
+    directory: "/terraform/main"
+    schedule:
+      interval: "weekly"
+    # Wait a few days before adopting a release, so a hijacked one is usually caught first.
+    # Security updates ignore the cooldown.
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Wait a few days before adopting a release, so a hijacked one is usually caught first.
+    # Security updates ignore the cooldown.
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]

@@ -51,7 +51,7 @@ export trigger_type=eventbridge
 # Create code hash
 #########################################################
 export CODE_HASH_FILE=code_hash.txt
-docker run --rm -v $(pwd):/workdir -w /workdir alpine sh -c \
+docker run --rm -v $(pwd):/workdir -w /workdir alpine:3.25 sh -c \
   "apk add --no-cache findutils coreutils && \
    find . -type f -path './.git*' -prune -o -path './.github*' -prune -o \( -name '*.py' -o -name '*.sh' -o -name 'Dockerfile' -o -name 'pyproject.toml' -o -name 'poetry.lock' -o -name 'config.*' \) \
    -exec md5sum {} + | sort | md5sum | cut -d ' ' -f1 > terraform/main/${CODE_HASH_FILE}"

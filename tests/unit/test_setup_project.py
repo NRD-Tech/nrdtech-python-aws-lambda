@@ -19,6 +19,14 @@ _SPEC.loader.exec_module(setup_project)
 import setup_lib.constants as _setup_constants
 
 
+@pytest.fixture(autouse=True)
+def _keep_generated_tests_out_of_the_repo(tmp_path, monkeypatch):
+    """Setup writes the app's starter test; send it to a scratch directory."""
+    tests_dir = tmp_path / "generated_tests"
+    tests_dir.mkdir()
+    monkeypatch.setattr(_setup_constants, "APP_TESTS_DIR", str(tests_dir))
+
+
 # ---------------------------------------------------------------------------
 # _parse_export_file
 # ---------------------------------------------------------------------------
@@ -340,3 +348,17 @@ def test_non_interactive_sqs_triggered_type(tmp_path, monkeypatch):
     # SQS type should have placeholder API domain in staging
     staging_text = (tmp_path / "config.staging").read_text()
     assert "example.com" in staging_text
+
+
+# ---------------------------------------------------------------------------
+# Trigger names must be ones Terraform acts on
+# ---------------------------------------------------------------------------
+def test_trigger_types_exist_in_terraform():
+    tf_dir = os.path.join(_PROJECT_ROOT, "terraform", "main")
+    text = ""
+    for name in os.listdir(tf_dir):
+        if name.endswith(".tf") and name != "variables.tf":
+            with open(os.path.join(tf_dir, name), encoding="utf-8") as f:
+                text += f.read()
+    for app_type, trigger in setup_project.TRIGGER_TYPE_MAP.items():
+        assert f'"{trigger}"' in text, f"{app_type} -> {trigger} matches nothing in Terraform"

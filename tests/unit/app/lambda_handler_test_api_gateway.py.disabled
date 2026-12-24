@@ -1,10 +1,5 @@
 from unittest.mock import MagicMock
 
-import pytest
-from dotenv import load_dotenv
-
-load_dotenv()
-
 
 def test_api_gateway_handler():
     """Test API Gateway lambda handler."""
@@ -45,4 +40,3 @@ def test_api_gateway_handler():
     assert "statusCode" in response
     assert response["statusCode"] == 200
     assert "body" in response
-

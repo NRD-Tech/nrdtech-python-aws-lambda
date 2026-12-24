@@ -51,8 +51,7 @@ build/
 *.tfvars
 .terraform/
 crash.log
-.terraform.lock.hcl
-terraform/main.*code_hash.txt
+terraform/main/code_hash.txt
 terraform/main/backend.tf
 terraform/main/remote_backend.tf
 
